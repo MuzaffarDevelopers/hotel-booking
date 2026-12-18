@@ -1,76 +1,317 @@
 <!DOCTYPE html>
-<html lang="ur"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hotel Table Booking</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b0f14;color:#e8eef5;font-family:system-ui,Arial,sans-serif;padding:16px}
-h1{text-align:center;margin:8px 0 4px}
-.sub{text-align:center;color:#8fa0b3;margin-bottom:18px}
-.legend{display:flex;gap:16px;justify-content:center;margin-bottom:18px;font-size:14px}
-.legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:middle}
-.lg:before{background:#39ff14}.lr:before{background:#ff1744}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px;max-width:900px;margin:auto}
-.table{padding:22px 10px;text-align:center;border-radius:14px;font-weight:700;background:#101720;border:3px solid;cursor:pointer;transition:.2s}
-.table small{display:block;font-weight:400;margin-top:6px;opacity:.8}
-.free{border-color:#39ff14;box-shadow:0 0 10px #39ff14,inset 0 0 10px #39ff1444;color:#b6ffa6}
-.taken{border-color:#ff1744;box-shadow:0 0 10px #ff1744,inset 0 0 10px #ff174444;color:#ffb3c0;cursor:not-allowed}
-.free:hover{transform:scale(1.05)}
-.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:12px}
-.box{background:#131c27;border-radius:14px;padding:18px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
-input{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #2b3a4c;background:#0b0f14;color:#fff}
-button{padding:11px 16px;border:0;border-radius:8px;font-weight:700;cursor:pointer}
-.go{background:#39ff14;color:#000;width:100%;margin-top:10px}.x{background:#2b3a4c;color:#fff;width:100%;margin-top:8px}
-.item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #223}
-.item span{flex:1}.item input{width:64px;margin:0}
-.msg{text-align:center;margin-top:10px;color:#ffd166}
-</style></head><body>
-<h1>🍽️ Hotel Table Booking</h1>
-<div class="sub">Apni table ghar se book karein</div>
-<div class="legend"><span class="lg">Khali (Green)</span><span class="lr">Booked (Red)</span></div>
-<div class="grid" id="grid"></div>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Royal Hotel - Smart Table & Menu Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Neon Effects for Tables */
+        .neon-green {
+            border: 3px solid #22c55e;
+            box-shadow: 0 0 15px #22c55e, inset 0 0 10px rgba(34, 197, 94, 0.3);
+            transition: all 0.3s ease;
+        }
+        .neon-green:hover {
+            box-shadow: 0 0 25px #22c55e, inset 0 0 15px rgba(34, 197, 94, 0.5);
+            transform: scale(1.03);
+        }
+        .neon-red {
+            border: 3px solid #ef4444;
+            box-shadow: 0 0 15px #ef4444, inset 0 0 10px rgba(239, 68, 68, 0.3);
+            transition: all 0.3s ease;
+        }
+        .chair {
+            width: 24px;
+            height: 24px;
+            background-color: #374151;
+            border-radius: 6px;
+        }
+        .table-surface {
+            background: linear-gradient(145deg, #1f2937, #111827);
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-white font-sans">
 
-<div class="modal" id="modal"><div class="box">
-  <h3 id="mt"></h3>
-  <input id="nm" placeholder="Aap ka naam">
-  <input id="ph" placeholder="Phone number" inputmode="tel">
-  <h4>Aaj ka Menu (optional)</h4>
-  <div id="menu"></div>
-  <h3 id="tot">Total: Rs 0</h3>
-  <button class="go" id="bk">Book Karein</button>
-  <button class="x" id="cl">Band Karein</button>
-  <div class="msg" id="msg"></div>
-</div></div>
+    <!-- Navbar -->
+    <nav class="flex justify-between items-center px-8 py-4 bg-gray-900/90 backdrop-blur-md fixed w-full z-50 border-b border-gray-800">
+        <div class="text-2xl font-bold tracking-wider text-amber-500">ROYAL RESTAURANT</div>
+        <div class="space-x-6 hidden md:flex">
+            <a href="#hero" class="hover:text-amber-400 transition">Home</a>
+            <a href="#booking" class="hover:text-amber-400 transition">Book a Table</a>
+            <a href="#menu" class="hover:text-amber-400 transition">Today's Menu</a>
+        </div>
+        <a href="#booking" class="bg-amber-500 hover:bg-amber-600 text-gray-950 font-bold px-5 py-2 rounded-full transition">Book Now</a>
+    </nav>
 
-<script>
-let booked=[],menu=[],sel=null;
-const $=id=>document.getElementById(id);
-async function load(){
-  try{const r=await fetch('/api/state');const d=await r.json();booked=d.booked||[];menu=d.menu||[];draw();}catch(e){}
-}
-function draw(){
-  let h='';
-  for(let i=1;i<=10;i++){
-    const t=booked.includes(i);
-    h+=`<div class="table ${t?'taken':'free'}" onclick="${t?'':`openT(${i})`}">Table ${i}<small>4 Chairs · ${t?'Booked':'Khali'}</small></div>`;
-  }
-  $('grid').innerHTML=h;
-}
-function openT(n){
-  sel=n;$('mt').textContent='Table '+n+' book karein';$('msg').textContent='';
-  $('menu').innerHTML=menu.length?menu.map(m=>`<div class="item"><span>${m.name} — Rs ${m.price}</span><input type="number" min="0" max="20" value="0" data-id="${m.id}" data-p="${m.price}" oninput="calc()"></div>`).join(''):'<div class="sub">Aaj ka menu abhi nahi lagaya gaya</div>';
-  calc();$('modal').style.display='flex';
-}
-function calc(){let t=0;document.querySelectorAll('#menu input').forEach(i=>t+=(+i.value||0)*i.dataset.p);$('tot').textContent='Total: Rs '+t;}
-$('cl').onclick=()=>$('modal').style.display='none';
-$('bk').onclick=async()=>{
-  const items=[...document.querySelectorAll('#menu input')].map(i=>({id:+i.dataset.id,qty:+i.value||0})).filter(x=>x.qty>0);
-  $('msg').textContent='Ruk jayein...';
-  const r=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({table:sel,name:$('nm').value,phone:$('ph').value,items})});
-  const d=await r.json();
-  if(d.ok){$('msg').textContent='✅ Table '+sel+' book ho gayi! Bill: Rs '+d.total;await load();setTimeout(()=>$('modal').style.display='none',2200);}
-  else{$('msg').textContent='❌ '+d.error;load();}
-};
-load();setInterval(load,10000);
-</script></body></html>
+    <!-- Hero Section (Showing the Real Hotel Image) -->
+    <section id="hero" class="relative h-screen flex items-center justify-center bg-cover bg-center" 
+             style="background-image: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.75)), url('e9d24f6e.jpeg');">
+        <div class="text-center px-4 max-w-3xl">
+            <h1 class="text-5xl md:text-7xl font-extrabold mb-4 tracking-tight text-white drop-shadow-lg">
+                Welcome to <span class="text-amber-400">Royal Restaurant</span>
+            </h1>
+            <p class="text-lg md:text-2xl text-gray-200 mb-8">
+                Ghar bethy apni favorite table aur Today's Special Menu online book karein. Real-time table status check karein!
+            </p>
+            <div class="flex justify-center gap-4">
+                <a href="#booking" class="bg-green-500 hover:bg-green-600 text-gray-950 font-bold px-8 py-3 rounded-full text-lg shadow-lg shadow-green-500/30 transition">
+                    Check Live Tables
+                </a>
+                <a href="#menu" class="bg-gray-800 hover:bg-gray-700 text-white font-bold px-8 py-3 rounded-full text-lg border border-gray-600 transition">
+                    View Menu
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Live Table Booking Section -->
+    <section id="booking" class="py-20 px-6 max-w-7xl mx-auto">
+        <div class="text-center mb-12">
+            <h2 class="text-4xl font-bold text-amber-400 mb-2">Live 10-Table Floor Plan</h2>
+            <p class="text-gray-400">Har table par 4 chairs hain. Sirf <span class="text-green-400 font-bold">Green Neon</span> tables book ki ja sakti hain.</p>
+            
+            <!-- Status Legend -->
+            <div class="flex justify-center gap-8 mt-6">
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded-full bg-green-500 shadow-[0_0_10px_#22c55e]"></span>
+                    <span class="text-sm text-gray-300">Available / Open (Green Neon)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded-full bg-red-500 shadow-[0_0_10px_#ef4444]"></span>
+                    <span class="text-sm text-gray-300">Booked / Occupied (Red Neon)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables Grid -->
+        <div id="tables-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8">
+            <!-- JavaScript will render 10 tables here -->
+        </div>
+    </section>
+
+    <!-- Today's Special Menu Section -->
+    <section id="menu" class="py-16 px-6 bg-gray-900 border-t border-gray-800">
+        <div class="max-w-5xl mx-auto">
+            <h2 class="text-3xl font-bold text-center text-amber-400 mb-8">Today's Special Menu</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="menu-list">
+                <!-- Menu items rendered via JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Booking Modal -->
+    <div id="booking-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+        <div class="bg-gray-900 border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 id="modal-title" class="text-2xl font-bold text-amber-400 mb-4">Book Table</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Aap ka Naam</label>
+                    <input type="text" id="customer-name" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-amber-500" placeholder="Enter your name">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Phone Number</label>
+                    <input type="text" id="customer-phone" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-amber-500" placeholder="03XX-XXXXXXX">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Today's Menu Select Karein</label>
+                    <div id="modal-menu-checkboxes" class="space-y-2 max-h-40 overflow-y-auto bg-gray-800 p-3 rounded-lg border border-gray-700">
+                        <!-- Checkboxes inserted by JS -->
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button onclick="closeModal()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Cancel</button>
+                    <button onclick="confirmBooking()" class="px-6 py-2 bg-green-500 hover:bg-green-600 text-gray-950 font-bold rounded-lg transition">Confirm Booking</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment / Admin Modal (For Red Tables) -->
+    <div id="payment-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+        <div class="bg-gray-900 border border-red-500/50 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 id="payment-title" class="text-2xl font-bold text-red-400 mb-2">Table Already Booked</h3>
+            <div id="booking-details" class="text-gray-300 space-y-2 mb-6 bg-gray-800 p-4 rounded-lg"></div>
+            <div class="flex justify-between items-center">
+                <button onclick="closePaymentModal()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Close</button>
+                <button onclick="markAsPaid()" class="px-6 py-2 bg-green-500 hover:bg-green-600 text-gray-950 font-bold rounded-lg transition">
+                    Mark Payment Paid (Turn Green)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="py-6 text-center text-gray-500 text-sm bg-gray-950 border-t border-gray-800">
+        &copy; 2026 Royal Restaurant | Smart Table Booking WebApp (Ready for Vercel & Supabase)
+    </footer>
+
+    <script>
+        // Menu Data
+        const menuItems = [
+            { id: 1, name: "Mughlai Biryani", price: 650 },
+            { id: 2, name: "Grilled Platter (4 Persons)", price: 2400 },
+            { id: 3, name: "Chicken Alfredo Pasta", price: 950 },
+            { id: 4, name: "Garlic Naan & Karahi Deal", price: 1850 }
+        ];
+
+        // Initialize 10 Tables (Load from LocalStorage or create fresh)
+        let tables = JSON.parse(localStorage.getItem('hotel_tables')) || Array.from({ length: 10 }, (_, i) => ({
+            id: i + 1,
+            status: 'available', // 'available' (Green) or 'booked' (Red)
+            customer: '',
+            phone: '',
+            order: [],
+            total: 0
+        }));
+
+        let selectedTableId = null;
+
+        function saveTables() {
+            // Note: Live online database ke liye yahan Supabase API call lagayi ja sakti hai
+            localStorage.setItem('hotel_tables', JSON.stringify(tables));
+        }
+
+        function renderMenu() {
+            const menuList = document.getElementById('menu-list');
+            menuList.innerHTML = menuItems.map(item => `
+                <div class="flex justify-between items-center bg-gray-800 p-4 rounded-xl border border-gray-700">
+                    <span class="font-semibold text-lg">${item.name}</span>
+                    <span class="text-amber-400 font-bold">Rs. ${item.price}</span>
+                </div>
+            `).join('');
+
+            const checkboxes = document.getElementById('modal-menu-checkboxes');
+            checkboxes.innerHTML = menuItems.map(item => `
+                <label class="flex items-center justify-between text-sm cursor-pointer">
+                    <span class="flex items-center gap-2">
+                        <input type="checkbox" value="${item.id}" class="menu-check accent-amber-500">
+                        ${item.name}
+                    </span>
+                    <span class="text-amber-400">Rs. ${item.price}</span>
+                </label>
+            `).join('');
+        }
+
+        function renderTables() {
+            const grid = document.getElementById('tables-grid');
+            grid.innerHTML = tables.map(table => {
+                const isBooked = table.status === 'booked';
+                const neonClass = isBooked ? 'neon-red' : 'neon-green';
+                const statusBadge = isBooked 
+                    ? `<span class="text-xs font-bold text-red-400 uppercase tracking-wider">Booked</span>` 
+                    : `<span class="text-xs font-bold text-green-400 uppercase tracking-wider">Available</span>`;
+
+                return `
+                    <div onclick="handleTableClick(${table.id})" class="cursor-pointer flex flex-col items-center p-4 rounded-2xl bg-gray-900/60 ${neonClass}">
+                        <!-- Top 2 Chairs -->
+                        <div class="flex gap-8 mb-2">
+                            <div class="chair border border-gray-600"></div>
+                            <div class="chair border border-gray-600"></div>
+                        </div>
+                        
+                        <!-- Table Body -->
+                        <div class="table-surface w-full py-5 rounded-xl border border-gray-700 flex flex-col items-center justify-center">
+                            <span class="text-lg font-extrabold text-white">TABLE ${table.id}</span>
+                            ${statusBadge}
+                        </div>
+
+                        <!-- Bottom 2 Chairs -->
+                        <div class="flex gap-8 mt-2">
+                            <div class="chair border border-gray-600"></div>
+                            <div class="chair border border-gray-600"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleTableClick(id) {
+            selectedTableId = id;
+            const table = tables.find(t => t.id === id);
+
+            if (table.status === 'available') {
+                document.getElementById('modal-title').innerText = `Book Table ${id}`;
+                document.getElementById('customer-name').value = '';
+                document.getElementById('customer-phone').value = '';
+                document.querySelectorAll('.menu-check').forEach(cb => cb.checked = false);
+                document.getElementById('booking-modal').classList.remove('hidden');
+                document.getElementById('booking-modal').classList.add('flex');
+            } else {
+                document.getElementById('payment-title').innerText = `Table ${id} - Booked`;
+                document.getElementById('booking-details').innerHTML = `
+                    <p><strong>Customer:</strong> ${table.customer}</p>
+                    <p><strong>Phone:</strong> ${table.phone}</p>
+                    <p><strong>Order:</strong> ${table.order.length ? table.order.join(', ') : 'Table Only'}</p>
+                    <p class="text-amber-400 font-bold text-lg pt-2">Total Bill: Rs. ${table.total}</p>
+                `;
+                document.getElementById('payment-modal').classList.remove('hidden');
+                document.getElementById('payment-modal').classList.add('flex');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('booking-modal').classList.add('hidden');
+            document.getElementById('booking-modal').classList.remove('flex');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+            document.getElementById('payment-modal').classList.remove('flex');
+        }
+
+        function confirmBooking() {
+            const name = document.getElementById('customer-name').value.trim();
+            const phone = document.getElementById('customer-phone').value.trim();
+            if (!name || !phone) {
+                alert("Meherbani kar ke apna Naam aur Phone Number darj karein.");
+                return;
+            }
+
+            const selectedItems = [];
+            let totalBill = 0;
+            document.querySelectorAll('.menu-check:checked').forEach(cb => {
+                const item = menuItems.find(m => m.id == cb.value);
+                if (item) {
+                    selectedItems.push(item.name);
+                    totalBill += item.price;
+                }
+            });
+
+            const tableIndex = tables.findIndex(t => t.id === selectedTableId);
+            tables[tableIndex] = {
+                id: selectedTableId,
+                status: 'booked',
+                customer: name,
+                phone: phone,
+                order: selectedItems,
+                total: totalBill
+            };
+
+            saveTables();
+            renderTables();
+            closeModal();
+        }
+
+        function markAsPaid() {
+            const tableIndex = tables.findIndex(t => t.id === selectedTableId);
+            tables[tableIndex] = {
+                id: selectedTableId,
+                status: 'available',
+                customer: '',
+                phone: '',
+                order: [],
+                total: 0
+            };
+
+            saveTables();
+            renderTables();
+            closePaymentModal();
+        }
+
+        // Initial Load
+        renderMenu();
+        renderTables();
+    </script>
+</body>
+</html>
