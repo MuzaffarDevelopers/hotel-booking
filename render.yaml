@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: hotel-booking
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DB_PATH
+        value: /var/data/hotel.db
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1

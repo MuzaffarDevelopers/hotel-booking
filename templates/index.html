@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ur"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Table Booking</title>
+<style>
+:root{--bg:#07090d;--panel:#10141b;--text:#e8edf5;--mute:#8a94a6;--g:#2bff88;--r:#ff2b4a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{padding:28px 20px 8px;text-align:center}
+h1{margin:0;font-size:clamp(1.6rem,5vw,2.4rem);letter-spacing:.5px}
+.sub{color:var(--mute);margin:6px 0 0}
+.legend{display:flex;gap:18px;justify-content:center;margin:16px 0;color:var(--mute);font-size:.9rem}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:2px solid}
+.legend .g{border-color:var(--g);box-shadow:0 0 8px var(--g)}.legend .r{border-color:var(--r);box-shadow:0 0 8px var(--r)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:22px;max-width:980px;margin:20px auto;padding:0 20px}
+.tbl{background:var(--panel);border:3px solid;border-radius:14px;padding:22px 10px;text-align:center;cursor:pointer;color:var(--text);font:inherit;transition:transform .15s}
+.tbl:hover:not(:disabled){transform:translateY(-3px)}
+.tbl b{display:block;font-size:2rem}
+.tbl span{color:var(--mute);font-size:.85rem}
+.tbl.available{border-color:var(--g);box-shadow:0 0 14px var(--g),inset 0 0 14px rgba(43,255,136,.25)}
+.tbl.booked{border-color:var(--r);box-shadow:0 0 14px var(--r),inset 0 0 14px rgba(255,43,74,.25);cursor:not-allowed;opacity:.9}
+.tbl:focus-visible{outline:3px solid #fff;outline-offset:3px}
+dialog{background:var(--panel);color:var(--text);border:2px solid var(--g);border-radius:16px;box-shadow:0 0 24px rgba(43,255,136,.4);width:min(460px,94vw);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+h2{margin:0 0 12px}
+label{display:block;margin:10px 0 4px;color:var(--mute);font-size:.9rem}
+input[type=text],input[type=tel]{width:100%;padding:10px;border-radius:8px;border:1px solid #2a3342;background:#0a0d13;color:var(--text);font:inherit}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #1b2230}
+.item input{width:64px;padding:6px;border-radius:6px;border:1px solid #2a3342;background:#0a0d13;color:var(--text);text-align:center}
+.total{display:flex;justify-content:space-between;font-weight:700;margin:14px 0}
+.row{display:flex;gap:10px}
+button.btn{flex:1;padding:11px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer}
+.ok{background:var(--g);color:#032010}.no{background:#232b3a;color:var(--text)}
+.err{color:var(--r);min-height:1.4em;margin:6px 0}
+.done{text-align:center}.done b{color:var(--g)}
+@media (prefers-reduced-motion:reduce){.tbl{transition:none}}
+</style></head><body>
+<header><h1>Hotel Table Booking</h1><p class="sub">Ghar baithe apni table aur aaj ka menu book karein</p></header>
+<div class="legend"><span><i class="g"></i>Khali</span><span><i class="r"></i>Booked</span></div>
+<main class="grid" id="grid"></main>
+
+<dialog id="dlg"><div id="body"></div></dialog>
+
+<script>
+let state={tables:[],menu:[]},cur=null;
+const $=s=>document.querySelector(s),dlg=$('#dlg');
+async function load(){
+  const s=await (await fetch('/api/state')).json();state=s;
+  if(!dlg.open) draw();
+}
+function draw(){
+  $('#grid').innerHTML=state.tables.map(t=>`<button class="tbl ${t.status}" ${t.status!=='available'?'disabled':''} data-id="${t.id}">
+    <b>Table ${t.number}</b><span>${t.seats} chairs · ${t.status==='available'?'Khali':'Booked'}</span></button>`).join('');
+  document.querySelectorAll('.tbl.available').forEach(b=>b.onclick=()=>openForm(+b.dataset.id));
+}
+function openForm(id){
+  cur=state.tables.find(t=>t.id===id);
+  $('#body').innerHTML=`<h2>Table ${cur.number} book karein</h2>
+  <label>Aapka naam</label><input type="text" id="nm">
+  <label>Phone number</label><input type="tel" id="ph">
+  <label>Aaj ka menu</label>
+  ${state.menu.map(m=>`<div class="item"><span>${m.name}<br><small style="color:var(--mute)">Rs ${m.price}</small></span>
+    <input type="number" min="0" value="0" data-id="${m.id}" data-p="${m.price}" aria-label="${m.name} quantity"></div>`).join('')||'<p>Aaj menu abhi set nahi hua.</p>'}
+  <div class="total"><span>Total</span><span id="tot">Rs 0</span></div>
+  <div class="err" id="err"></div>
+  <div class="row"><button class="btn no" id="cx">Wapas</button><button class="btn ok" id="go">Book karein</button></div>`;
+  document.querySelectorAll('.item input').forEach(i=>i.oninput=calc);
+  $('#cx').onclick=()=>{dlg.close();draw()};
+  $('#go').onclick=submit;
+  dlg.showModal();
+}
+function calc(){let t=0;document.querySelectorAll('.item input').forEach(i=>t+=(+i.value||0)*i.dataset.p);$('#tot').textContent='Rs '+t}
+async function submit(){
+  const items={};document.querySelectorAll('.item input').forEach(i=>{if(+i.value>0)items[i.dataset.id]=+i.value});
+  const r=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({table_id:cur.id,name:$('#nm').value,phone:$('#ph').value,items})});
+  const d=await r.json();
+  if(!r.ok){$('#err').textContent=d.error;if(r.status===409)load();return}
+  $('#body').innerHTML=`<div class="done"><h2>Booking ho gayi</h2><p>Table <b>${cur.number}</b> aapke liye reserve hai.<br>Booking # <b>${d.booking_id}</b> · Total <b>Rs ${d.total}</b></p>
+  <p style="color:var(--mute)">Payment hotel mein hogi.</p><button class="btn ok" id="ok">Theek hai</button></div>`;
+  $('#ok').onclick=()=>{dlg.close();load()};
+}
+load();setInterval(load,5000);
+</script></body></html>

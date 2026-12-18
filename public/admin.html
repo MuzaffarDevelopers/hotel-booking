@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin</title>
+<style>
+body{font-family:system-ui,Arial;background:#0b0f14;color:#e8eef5;padding:16px;max-width:900px;margin:auto}
+input{padding:9px;border-radius:8px;border:1px solid #2b3a4c;background:#101720;color:#fff;margin:3px}
+button{padding:8px 12px;border:0;border-radius:8px;font-weight:700;cursor:pointer;margin:2px}
+.g{background:#39ff14;color:#000}.r{background:#ff1744;color:#fff}.b{background:#2b3a4c;color:#fff}
+.card{background:#131c27;border-radius:10px;padding:12px;margin:8px 0}
+.card.red{border:2px solid #ff1744;box-shadow:0 0 8px #ff1744}
+small{color:#8fa0b3}
+</style></head><body>
+<h2>Admin Panel</h2>
+<div id="login"><input id="pw" type="password" placeholder="Admin password"><button class="g" onclick="go()">Login</button></div>
+<div id="app" style="display:none">
+  <h3>Aaj ka Menu</h3>
+  <div id="menu"></div>
+  <input id="mn" placeholder="Item ka naam"><input id="mp" type="number" placeholder="Price" style="width:100px">
+  <button class="g" onclick="act({action:'addMenu',name:$('mn').value,price:+$('mp').value})">Add</button>
+  <button class="r" onclick="if(confirm('Poora menu clear karein?'))act({action:'clearMenu'})">Menu Clear</button>
+  <h3>Active Bookings (Red tables)</h3><div id="bk"></div>
+  <h3>Pichli Bookings</h3><div id="hs"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);let PW='';
+async function call(body){
+  const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':PW},body:JSON.stringify(body)});
+  return {ok:r.ok,d:await r.json()};
+}
+async function go(){PW=$('pw').value;const {ok,d}=await call({action:'list'});
+  if(!ok)return alert(d.error);$('login').style.display='none';$('app').style.display='block';render(d);}
+async function act(b){const {ok,d}=await call(b);if(!ok)return alert(d.error);render(d);}
+const it=x=>(x||[]).map(i=>`${i.name} x${i.qty}`).join(', ')||'Sirf table';
+function render(d){
+  $('menu').innerHTML=d.menu.map(m=>`<div class="card">${m.name} — Rs ${m.price} <button class="r" onclick="act({action:'delMenu',id:${m.id}})">Hatao</button></div>`).join('')||'<small>Menu khali hai</small>';
+  $('bk').innerHTML=d.bookings.map(b=>`<div class="card red"><b>Table ${b.table_no}</b> — ${b.name} (${b.phone})<br><small>${it(b.items)}</small><br>Bill: Rs ${b.total}<br>
+    <button class="g" onclick="act({action:'paid',id:${b.id}})">Payment Paid → Table Green</button>
+    <button class="b" onclick="act({action:'cancel',id:${b.id}})">Cancel</button></div>`).join('')||'<small>Koi active booking nahi</small>';
+  $('hs').innerHTML=d.history.map(b=>`<div class="card">Table ${b.table_no} — ${b.name} — Rs ${b.total} <small>(${b.status})</small></div>`).join('');
+}
+</script></body></html>

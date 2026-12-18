@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin</title>
+<style>
+:root{--bg:#07090d;--panel:#10141b;--text:#e8edf5;--mute:#8a94a6;--g:#2bff88;--r:#ff2b4a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif;padding:20px;max-width:900px;margin:auto}
+h1,h2{margin:.4em 0}.card{background:var(--panel);border:1px solid #1f2735;border-radius:12px;padding:14px;margin:12px 0}
+.top{display:flex;justify-content:space-between;align-items:center}
+button,input{font:inherit;border-radius:8px;border:1px solid #2a3342;background:#0a0d13;color:var(--text);padding:8px 12px}
+button{cursor:pointer;font-weight:600}.g{background:var(--g);color:#032010;border:0}.r{background:var(--r);color:#fff;border:0}
+.b{border-left:4px solid var(--r)}.b.paid{border-color:var(--g);opacity:.6}.b.cancelled{border-color:#555;opacity:.5}
+.m{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #1b2230}
+.mute{color:var(--mute)}.acts{display:flex;gap:8px;margin-top:8px}
+form.login{max-width:320px;margin:80px auto;display:grid;gap:10px}
+</style></head><body>
+{% if not logged_in %}
+<form class="login" method="post" action="/admin/login"><h1>Admin login</h1>
+<input type="password" name="password" placeholder="Password" required autofocus><button class="g">Login</button></form>
+{% else %}
+<div class="top"><h1>Bookings</h1><a href="/admin/logout" style="color:var(--mute)">Logout</a></div>
+<div id="bk"></div>
+<h2>Aaj ka menu</h2>
+<div class="card"><div id="mn"></div>
+<div class="acts"><input id="mname" placeholder="Item ka naam"><input id="mprice" type="number" placeholder="Price" style="width:110px"><button class="g" onclick="addM()">Add</button></div></div>
+<script>
+const $=s=>document.querySelector(s);
+async function api(u,m='POST',b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});return r.json()}
+async function load(){
+  const d=await (await fetch('/api/admin/bookings')).json();
+  $('#bk').innerHTML=d.bookings.map(b=>`<div class="card b ${b.status}">
+    <b>Table ${b.number}</b> · ${b.name} · ${b.phone} <span class="mute">(#${b.id}, ${b.status})</span>
+    <div class="mute">${b.items.map(i=>i.item_name+' x'+i.qty).join(', ')}</div><b>Rs ${b.total}</b>
+    ${b.status==='booked'?`<div class="acts"><button class="g" onclick="act('paid',${b.id})">Payment paid</button><button class="r" onclick="act('cancel',${b.id})">Cancel</button></div>`:''}</div>`).join('')||'<p class="mute">Abhi koi booking nahi.</p>';
+  $('#mn').innerHTML=d.menu.map(m=>`<div class="m"><span>${m.name} — Rs ${m.price} ${m.today?'':'<span class="mute">(aaj nahi)</span>'}</span>
+    <span><button onclick="tg(${m.id})">${m.today?'Hide':'Show'}</button> <button class="r" onclick="dm(${m.id})">Delete</button></span></div>`).join('');
+}
+async function act(a,id){await api('/api/admin/'+a+'/'+id);load()}
+async function tg(id){await api('/api/admin/menu/'+id+'/toggle');load()}
+async function dm(id){if(confirm('Delete?')){await api('/api/admin/menu/'+id,'DELETE');load()}}
+async function addM(){if(!$('#mname').value||!$('#mprice').value)return;await api('/api/admin/menu','POST',{name:$('#mname').value,price:$('#mprice').value});$('#mname').value=$('#mprice').value='';load()}
+load();setInterval(load,8000);
+</script>{% endif %}</body></html>
