@@ -27,27 +27,32 @@ tr.tot td{font-weight:800;border-top:2px solid #39ff14}
 .sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .tag{font-size:11px;padding:2px 7px;border-radius:10px;background:#2b3a4c;margin-right:4px}
 .wrap{overflow-x:auto}
-@media print{body{background:#fff;color:#000}.noprint{display:none!important}.card,.kpi{background:#fff;border:1px solid #999}th{background:#eee;color:#000}.view{display:block!important;page-break-inside:avoid}.pos{color:#060}.neg{color:#a00}}
+.phead{display:none}
+@page{size:A4;margin:12mm}
+@media print{body{background:#fff;color:#000;padding:0}.noprint{display:none!important}.card,.kpi{background:#fff;border:1px solid #999}th{background:#eee;color:#000;position:static}.pos{color:#060}.neg{color:#a00}.tag{border:1px solid #999;background:#fff;color:#000}.phead{display:block;font-size:16px;font-weight:700;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}body.all .view{display:block!important;page-break-after:always}body.all .view:last-child{page-break-after:auto}}
 </style></head><body>
 <h2>🍽️ Hotel ERP — Admin</h2>
 <div id="login" class="noprint"><input id="pw" type="password" placeholder="Admin password"><button class="g" onclick="go()">Login</button></div>
 
 <div id="app" style="display:none">
+  <div class="phead" id="phead"></div>
   <div class="bar noprint">
     <small>From</small><input type="date" id="from"><small>To</small><input type="date" id="to">
     <button class="g" onclick="refresh()">Apply</button>
-    <button class="b" onclick="window.print()">🖨 Print</button>
+    <button class="b" onclick="window.print()">🖨 Ye report print</button><button class="b" onclick="printAll()">🖨 Sab reports (alag alag page)</button>
   </div>
   <div class="tabs noprint" id="tabs"></div>
 
   <div class="view" id="v-dash"></div>
 
   <div class="view" id="v-book">
+    <button class="b noprint" onclick="window.print()">🖨 Print karein</button>
     <h3>Active Bookings (Red tables)</h3><div id="bk"></div>
     <h3>Pichli Bookings</h3><div id="hs"></div>
   </div>
 
   <div class="view" id="v-menu">
+    <button class="b noprint" onclick="window.print()">🖨 Print karein</button>
     <h3>Aaj ka Menu</h3><div id="menu"></div>
     <div class="noprint">
       <input id="mn" placeholder="Item ka naam"><input id="mp" type="number" placeholder="Price" style="width:100px">
@@ -57,6 +62,7 @@ tr.tot td{font-weight:800;border-top:2px solid #39ff14}
   </div>
 
   <div class="view" id="v-exp">
+    <button class="b noprint" onclick="window.print()">🖨 Print karein</button>
     <h3>Nayi Entry (Kharcha / Income / Capital / Drawings)</h3>
     <div class="card noprint">
       <select id="e_type" onchange="typeChanged()">
@@ -77,6 +83,7 @@ tr.tot td{font-weight:800;border-top:2px solid #39ff14}
   </div>
 
   <div class="view" id="v-led"></div>
+  <div class="view" id="v-pl"></div>
   <div class="view" id="v-bs"></div>
 </div>
 
@@ -85,8 +92,11 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rs=n=>'Rs '+Number(n||0).toLocaleString('en-US');
 const cls=n=>n<0?'neg':'pos';
-const TABS=[['dash','📊 Dashboard'],['book','🧾 Bookings'],['menu','🍛 Menu'],['exp','💸 Expenses/Entries'],['led','📒 Ledger'],['bs','⚖️ Balance Sheet']];
+const TABS=[['dash','📊 Dashboard'],['book','🧾 Bookings'],['menu','🍛 Menu'],['exp','💸 Expenses/Entries'],['led','📒 Ledger'],['pl','📈 Profit & Loss'],['bs','⚖️ Balance Sheet']];
+const PB='<button class="b noprint" onclick="window.print()">🖨 Print karein</button>';
 let PW='',D=null,TAB='dash';
+function printAll(){document.body.classList.add('all');window.print();}
+window.onafterprint=()=>document.body.classList.remove('all');
 const pkt=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'});
 
 async function call(body){
@@ -130,6 +140,7 @@ function render(){
   $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="${k===TAB?'on':''}" onclick="tab('${k}')">${n}</button>`).join('');
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+TAB));
   const R=D.report,per=`${$('from').value} se ${$('to').value}`;
+  $('phead').textContent=`Hotel ERP — ${TABS.find(t=>t[0]===TAB)[1].replace(/^\S+\s/,'')} | Muddat: ${per} | Print: ${pkt()}`;
 
   // Bookings
   $('bk').innerHTML=D.bookings.map(b=>`<div class="card red"><b>ORD-${1000+b.id} · Table ${b.table_no}</b> — ${esc(b.name)} (${esc(b.phone)})<br><small>${it(b.items)}</small><br>Bill: ${rs(b.total)}<br>
@@ -153,7 +164,7 @@ function render(){
   const rev=R.pl.filter(x=>x.type==='income'),exp=R.pl.filter(x=>x.type==='expense');
   const tr=rev.reduce((a,x)=>a+x.amt,0),te=exp.reduce((a,x)=>a+x.amt,0),np=tr-te;
   const plRows=(rows)=>rows.map(x=>`<tr><td>${esc(x.category||'(bina category)')}</td><td class="n">${rs(x.amt)}</td></tr>`).join('');
-  $('v-dash').innerHTML=`<h3>Dashboard <small>(${per})</small></h3>
+  $('v-dash').innerHTML=`${PB}<h3>Dashboard <small>(${per})</small></h3>
    <div class="cards">
     <div class="kpi"><small>Cash in Hand</small><b class="${cls(C.cash)}">${rs(C.cash)}</b></div>
     <div class="kpi"><small>Bank</small><b class="${cls(C.bank)}">${rs(C.bank)}</b></div>
@@ -163,7 +174,8 @@ function render(){
     <div class="kpi"><small>Net Profit (muddat)</small><b class="${cls(np)}">${rs(np)}</b></div>
     <div class="kpi"><small>Active Bookings</small><b>${D.bookings.length}</b></div>
    </div>
-   <h3>Profit &amp; Loss <small>(${per})</small></h3>
+   `;
+  $('v-pl').innerHTML=`${PB}<h3>Profit &amp; Loss <small>(${per})</small></h3>
    <div class="sheet"><div class="card"><b>Revenue</b><table>${plRows(rev)||'<tr><td><small>Koi nahi</small></td></tr>'}<tr class="tot"><td>Total Revenue</td><td class="n">${rs(tr)}</td></tr></table></div>
    <div class="card"><b>Expenses</b><table>${plRows(exp)||'<tr><td><small>Koi nahi</small></td></tr>'}<tr class="tot"><td>Total Expenses</td><td class="n">${rs(te)}</td></tr></table></div></div>
    <div class="card"><b>Net Profit / (Loss): <span class="${cls(np)}">${rs(np)}</span></b></div>`;
@@ -176,7 +188,7 @@ function render(){
     if(inn)tin+=e.amount;else if(!pay)tout+=e.amount;
     return `<tr><td>${e.entry_date}</td><td><span class="tag">${TL[e.type]}</span>${esc(e.category)} <small>${esc(e.description)}</small></td><td>${AL[e.account]}</td>
       <td class="n pos">${inn?rs(e.amount):''}</td><td class="n neg">${!inn?(rs(e.amount)+(pay?' <small>(udhaar)</small>':'')):''}</td><td class="n">${pay?'':rs(bal)}</td></tr>`;}).join('');
-  $('v-led').innerHTML=`<h3>Ledger — Cash &amp; Bank <small>(${per})</small></h3><div class="wrap"><table>
+  $('v-led').innerHTML=`${PB}<h3>Ledger — Cash &amp; Bank <small>(${per})</small></h3><div class="wrap"><table>
    <tr><th>Date</th><th>Tafseel</th><th>Account</th><th class="n">In (Debit)</th><th class="n">Out (Credit)</th><th class="n">Balance</th></tr>
    <tr><td colspan="5"><b>Opening Balance</b></td><td class="n"><b>${rs(R.opening)}</b></td></tr>${rows}
    <tr class="tot"><td colspan="3">Total / Closing Balance</td><td class="n pos">${rs(tin)}</td><td class="n neg">${rs(tout)}</td><td class="n">${rs(bal)}</td></tr></table></div>`;
@@ -184,7 +196,7 @@ function render(){
   // Balance sheet (as of 'to')
   const assets=C.cash+C.bank,retained=C.income-C.expense,equity=C.capital-C.drawing+retained,le=C.payable+equity;
   const ok=assets===le;
-  $('v-bs').innerHTML=`<h3>Balance Sheet <small>(${$('to').value} tak)</small></h3>
+  $('v-bs').innerHTML=`${PB}<h3>Balance Sheet <small>(${$('to').value} tak)</small></h3>
    <div class="sheet">
     <div class="card"><b>ASSETS</b><table>
       <tr><td>Cash in Hand</td><td class="n">${rs(C.cash)}</td></tr>
