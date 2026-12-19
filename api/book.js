@@ -20,8 +20,9 @@ async function sendWhatsApp(phone, order, table, total) {
         }
       })
     });
-    return r.ok ? 'sent' : 'failed';
-  } catch { return 'failed'; }
+    if (!r.ok) { console.error('WhatsApp error:', await r.text()); return 'failed'; }
+    return 'sent';
+  } catch (e) { console.error('WhatsApp error:', e.message); return 'failed'; }
 }
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
