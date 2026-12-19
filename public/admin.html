@@ -1,50 +1,205 @@
 <!DOCTYPE html>
 <html lang="ur"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin</title>
+<title>Hotel ERP – Admin</title>
 <style>
-body{font-family:system-ui,Arial;background:#0b0f14;color:#e8eef5;padding:16px;max-width:900px;margin:auto}
-input{padding:9px;border-radius:8px;border:1px solid #2b3a4c;background:#101720;color:#fff;margin:3px}
+*{box-sizing:border-box}
+body{font-family:system-ui,Arial,sans-serif;background:#0b0f14;color:#e8eef5;padding:12px;max-width:1100px;margin:auto}
+h2{margin:6px 0 10px}h3{margin:14px 0 6px}
+input,select{padding:9px;border-radius:8px;border:1px solid #2b3a4c;background:#101720;color:#fff;margin:3px;font-size:14px}
 button{padding:8px 12px;border:0;border-radius:8px;font-weight:700;cursor:pointer;margin:2px}
 .g{background:#39ff14;color:#000}.r{background:#ff1744;color:#fff}.b{background:#2b3a4c;color:#fff}
 .card{background:#131c27;border-radius:10px;padding:12px;margin:8px 0}
 .card.red{border:2px solid #ff1744;box-shadow:0 0 8px #ff1744}
-small{color:#8fa0b3}
+small,.mut{color:#8fa0b3}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.tabs button{background:#1b2735;color:#cfe0f0}.tabs button.on{background:#39ff14;color:#000}
+.view{display:none}.view.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#131c27;border-radius:10px;padding:12px}.kpi small{display:block}.kpi b{font-size:20px}
+.pos{color:#39ff14}.neg{color:#ff5470}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid #223;text-align:left;vertical-align:top}
+th{background:#131c27;color:#9fb2c6;position:sticky;top:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:800;border-top:2px solid #39ff14}
+.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.tag{font-size:11px;padding:2px 7px;border-radius:10px;background:#2b3a4c;margin-right:4px}
+.wrap{overflow-x:auto}
+@media print{body{background:#fff;color:#000}.noprint{display:none!important}.card,.kpi{background:#fff;border:1px solid #999}th{background:#eee;color:#000}.view{display:block!important;page-break-inside:avoid}.pos{color:#060}.neg{color:#a00}}
 </style></head><body>
-<h2>Admin Panel</h2>
-<div id="login"><input id="pw" type="password" placeholder="Admin password"><button class="g" onclick="go()">Login</button></div>
+<h2>🍽️ Hotel ERP — Admin</h2>
+<div id="login" class="noprint"><input id="pw" type="password" placeholder="Admin password"><button class="g" onclick="go()">Login</button></div>
+
 <div id="app" style="display:none">
-  <h3>Aaj ka Menu</h3>
-  <div id="menu"></div>
-  <input id="mn" placeholder="Item ka naam"><input id="mp" type="number" placeholder="Price" style="width:100px">
-  <button class="g" onclick="act({action:'addMenu',name:$('mn').value,price:+$('mp').value})">Add</button>
-  <button class="r" onclick="if(confirm('Poora menu clear karein?'))act({action:'clearMenu'})">Menu Clear</button>
-  <h3>Active Bookings (Red tables)</h3><div id="bk"></div>
-  <h3>Pichli Bookings</h3><div id="hs"></div>
+  <div class="bar noprint">
+    <small>From</small><input type="date" id="from"><small>To</small><input type="date" id="to">
+    <button class="g" onclick="refresh()">Apply</button>
+    <button class="b" onclick="window.print()">🖨 Print</button>
+  </div>
+  <div class="tabs noprint" id="tabs"></div>
+
+  <div class="view" id="v-dash"></div>
+
+  <div class="view" id="v-book">
+    <h3>Active Bookings (Red tables)</h3><div id="bk"></div>
+    <h3>Pichli Bookings</h3><div id="hs"></div>
+  </div>
+
+  <div class="view" id="v-menu">
+    <h3>Aaj ka Menu</h3><div id="menu"></div>
+    <div class="noprint">
+      <input id="mn" placeholder="Item ka naam"><input id="mp" type="number" placeholder="Price" style="width:100px">
+      <button class="g" onclick="act({action:'addMenu',name:$('mn').value,price:+$('mp').value})">Add</button>
+      <button class="r" onclick="if(confirm('Poora menu clear karein?'))act({action:'clearMenu'})">Menu Clear</button>
+    </div>
+  </div>
+
+  <div class="view" id="v-exp">
+    <h3>Nayi Entry (Kharcha / Income / Capital / Drawings)</h3>
+    <div class="card noprint">
+      <select id="e_type" onchange="typeChanged()">
+        <option value="expense">Expense (Kharcha)</option>
+        <option value="income">Other Income</option>
+        <option value="capital">Owner Capital (Maalik ne paise lagaye)</option>
+        <option value="drawing">Owner Drawings (Maalik ne paise nikale)</option>
+      </select>
+      <input type="date" id="e_date">
+      <input id="e_cat" list="cats" placeholder="Category (jaise Ingredients)">
+      <datalist id="cats"><option>Ingredients</option><option>Salaries</option><option>Rent</option><option>Electricity</option><option>Gas</option><option>Maintenance</option><option>Transport</option><option>Misc</option></datalist>
+      <input id="e_desc" placeholder="Tafseel" style="min-width:200px">
+      <input id="e_amt" type="number" placeholder="Raqam (Rs)" style="width:130px">
+      <select id="e_acc"><option value="cash">Cash se</option><option value="bank">Bank se</option><option value="payable">Udhaar (Payable)</option></select>
+      <button class="g" onclick="addEntry()">Save</button>
+    </div>
+    <h3>Is muddat ki entries</h3><div class="wrap" id="entries"></div>
+  </div>
+
+  <div class="view" id="v-led"></div>
+  <div class="view" id="v-bs"></div>
 </div>
+
 <script>
-const $=id=>document.getElementById(id);let PW='';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rs=n=>'Rs '+Number(n||0).toLocaleString('en-US');
+const cls=n=>n<0?'neg':'pos';
+const TABS=[['dash','📊 Dashboard'],['book','🧾 Bookings'],['menu','🍛 Menu'],['exp','💸 Expenses/Entries'],['led','📒 Ledger'],['bs','⚖️ Balance Sheet']];
+let PW='',D=null,TAB='dash';
+const pkt=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'});
+
 async function call(body){
+  body.from=$('from').value;body.to=$('to').value;
   const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':PW},body:JSON.stringify(body)});
   return {ok:r.ok,d:await r.json()};
 }
-async function go(){PW=$('pw').value;const {ok,d}=await call({action:'list'});
-  if(!ok)return alert(d.error);$('login').style.display='none';$('app').style.display='block';render(d);}
-async function act(b){const {ok,d}=await call(b);if(!ok)return alert(d.error);render(d);}
-const it=x=>(x||[]).map(i=>`${i.name} x${i.qty}`).join(', ')||'Sirf table';
-let BK=[];
-function wa(id){
-  const b=BK.find(x=>x.id===id);if(!b)return;
-  const num=String(b.phone).replace(/\D/g,'').replace(/^0/,'92');
-  const txt=`CITY HOTEL KHANPUR\ السلام علیکم \✅ Booking Confirmation\nOrder: ORD-${1000+b.id}\nTable: ${b.table_no}\nNaam: ${b.name}\nBill: Rs ${b.total}\nShukriya!`;
-  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(txt),'_blank');
+async function go(){
+  PW=$('pw').value;const t=pkt();$('to').value=t;$('from').value=t.slice(0,8)+'01';$('e_date').value=t;
+  const {ok,d}=await call({action:'list'});
+  if(!ok)return alert(d.error);
+  $('login').style.display='none';$('app').style.display='block';D=d;render();
 }
-function render(d){BK=d.bookings;
-  $('menu').innerHTML=d.menu.map(m=>`<div class="card">${m.name} — Rs ${m.price} <button class="r" onclick="act({action:'delMenu',id:${m.id}})">Hatao</button></div>`).join('')||'<small>Menu khali hai</small>';
-  $('bk').innerHTML=d.bookings.map(b=>`<div class="card red"><b>ORD-${1000+b.id} · Table ${b.table_no}</b> — ${b.name} (${b.phone})<br><small>${it(b.items)}</small><br>Bill: Rs ${b.total}<br>
-    <button style="background:#25d366;color:#000" onclick="wa(${b.id})">📲 WhatsApp</button>
-    <button class="g" onclick="act({action:'paid',id:${b.id}})">Payment Paid → Table Green</button>
+async function act(b){const {ok,d}=await call(b);if(!ok)return alert(d.error);D=d;render();}
+const refresh=()=>act({action:'list'});
+function tab(t){TAB=t;render();}
+function typeChanged(){
+  const t=$('e_type').value,pay=document.querySelector('#e_acc option[value=payable]');
+  pay.disabled=t!=='expense';if(t!=='expense'&&$('e_acc').value==='payable')$('e_acc').value='cash';
+}
+async function addEntry(){
+  const b={action:'addEntry',type:$('e_type').value,date:$('e_date').value,category:$('e_cat').value,description:$('e_desc').value,amount:+$('e_amt').value,account:$('e_acc').value};
+  if(!(b.amount>0))return alert('Raqam likhein');
+  const {ok,d}=await call(b);if(!ok)return alert(d.error);
+  D=d;$('e_cat').value='';$('e_desc').value='';$('e_amt').value='';render();
+}
+function calc(cum){
+  const o={cash:0,bank:0,payable:0,capital:0,drawing:0,income:0,expense:0};
+  for(const r of cum){const a=r.amt;
+    if(r.type==='income'){o.income+=a;o[r.account]+=a}
+    else if(r.type==='capital'){o.capital+=a;o[r.account]+=a}
+    else if(r.type==='expense'){o.expense+=a;if(r.account==='payable')o.payable+=a;else o[r.account]-=a}
+    else if(r.type==='drawing'){o.drawing+=a;o[r.account]-=a}}
+  return o;
+}
+const it=x=>(x||[]).map(i=>`${esc(i.name)} x${i.qty}`).join(', ')||'Sirf table';
+const TL={income:'Income',expense:'Expense',capital:'Capital',drawing:'Drawings'};
+const AL={cash:'Cash',bank:'Bank',payable:'Payable'};
+
+function render(){
+  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="${k===TAB?'on':''}" onclick="tab('${k}')">${n}</button>`).join('');
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+TAB));
+  const R=D.report,per=`${$('from').value} se ${$('to').value}`;
+
+  // Bookings
+  $('bk').innerHTML=D.bookings.map(b=>`<div class="card red"><b>ORD-${1000+b.id} · Table ${b.table_no}</b> — ${esc(b.name)} (${esc(b.phone)})<br><small>${it(b.items)}</small><br>Bill: ${rs(b.total)}<br>
+    <select id="m${b.id}"><option value="cash">Cash</option><option value="bank">Bank</option></select>
+    <button class="g" onclick="act({action:'paid',id:${b.id},method:$('m${b.id}').value})">Payment Paid → Table Green</button>
     <button class="b" onclick="act({action:'cancel',id:${b.id}})">Cancel</button></div>`).join('')||'<small>Koi active booking nahi</small>';
-  $('hs').innerHTML=d.history.map(b=>`<div class="card">Table ${b.table_no} — ${b.name} — Rs ${b.total} <small>(${b.status})</small></div>`).join('');
+  $('hs').innerHTML=D.history.map(b=>`<div class="card">ORD-${1000+b.id} · Table ${b.table_no} — ${esc(b.name)} — ${rs(b.total)} <small>(${esc(b.status)}${b.pay_method?' · '+esc(b.pay_method):''})</small></div>`).join('');
+  // Menu
+  $('menu').innerHTML=D.menu.map(m=>`<div class="card">${esc(m.name)} — ${rs(m.price)} <button class="r noprint" onclick="act({action:'delMenu',id:${m.id}})">Hatao</button></div>`).join('')||'<small>Menu khali hai</small>';
+  if(!R)return;
+
+  // Entries list (manual only + sales shown in ledger)
+  const manual=R.entries.filter(e=>!e.booking_id);
+  $('entries').innerHTML=manual.length?`<table><tr><th>Date</th><th>Type</th><th>Category / Tafseel</th><th>Account</th><th class="n">Raqam</th><th class="noprint"></th></tr>`+
+    manual.map(e=>`<tr><td>${e.entry_date}</td><td><span class="tag">${TL[e.type]}</span></td><td>${esc(e.category)} <small>${esc(e.description)}</small></td><td>${AL[e.account]}</td><td class="n">${rs(e.amount)}</td>
+    <td class="noprint">${e.account==='payable'?`<button class="g" onclick="act({action:'settle',id:${e.id},account:'cash'})">Cash se ada</button><button class="b" onclick="act({action:'settle',id:${e.id},account:'bank'})">Bank se ada</button>`:''}
+    <button class="r" onclick="if(confirm('Entry delete karein?'))act({action:'delEntry',id:${e.id}})">✕</button></td></tr>`).join('')+'</table>':'<small>Is muddat mein koi entry nahi</small>';
+
+  // Dashboard + P&L
+  const C=calc(R.cum);
+  const rev=R.pl.filter(x=>x.type==='income'),exp=R.pl.filter(x=>x.type==='expense');
+  const tr=rev.reduce((a,x)=>a+x.amt,0),te=exp.reduce((a,x)=>a+x.amt,0),np=tr-te;
+  const plRows=(rows)=>rows.map(x=>`<tr><td>${esc(x.category||'(bina category)')}</td><td class="n">${rs(x.amt)}</td></tr>`).join('');
+  $('v-dash').innerHTML=`<h3>Dashboard <small>(${per})</small></h3>
+   <div class="cards">
+    <div class="kpi"><small>Cash in Hand</small><b class="${cls(C.cash)}">${rs(C.cash)}</b></div>
+    <div class="kpi"><small>Bank</small><b class="${cls(C.bank)}">${rs(C.bank)}</b></div>
+    <div class="kpi"><small>Payables (Udhaar)</small><b>${rs(C.payable)}</b></div>
+    <div class="kpi"><small>Revenue (muddat)</small><b class="pos">${rs(tr)}</b></div>
+    <div class="kpi"><small>Expenses (muddat)</small><b class="neg">${rs(te)}</b></div>
+    <div class="kpi"><small>Net Profit (muddat)</small><b class="${cls(np)}">${rs(np)}</b></div>
+    <div class="kpi"><small>Active Bookings</small><b>${D.bookings.length}</b></div>
+   </div>
+   <h3>Profit &amp; Loss <small>(${per})</small></h3>
+   <div class="sheet"><div class="card"><b>Revenue</b><table>${plRows(rev)||'<tr><td><small>Koi nahi</small></td></tr>'}<tr class="tot"><td>Total Revenue</td><td class="n">${rs(tr)}</td></tr></table></div>
+   <div class="card"><b>Expenses</b><table>${plRows(exp)||'<tr><td><small>Koi nahi</small></td></tr>'}<tr class="tot"><td>Total Expenses</td><td class="n">${rs(te)}</td></tr></table></div></div>
+   <div class="card"><b>Net Profit / (Loss): <span class="${cls(np)}">${rs(np)}</span></b></div>`;
+
+  // Ledger
+  let bal=R.opening,tin=0,tout=0;
+  const rows=R.entries.map(e=>{
+    const inn=(e.type==='income'||e.type==='capital'),pay=e.account==='payable';
+    if(!pay){bal+=inn?e.amount:-e.amount;}
+    if(inn)tin+=e.amount;else if(!pay)tout+=e.amount;
+    return `<tr><td>${e.entry_date}</td><td><span class="tag">${TL[e.type]}</span>${esc(e.category)} <small>${esc(e.description)}</small></td><td>${AL[e.account]}</td>
+      <td class="n pos">${inn?rs(e.amount):''}</td><td class="n neg">${!inn?(rs(e.amount)+(pay?' <small>(udhaar)</small>':'')):''}</td><td class="n">${pay?'':rs(bal)}</td></tr>`;}).join('');
+  $('v-led').innerHTML=`<h3>Ledger — Cash &amp; Bank <small>(${per})</small></h3><div class="wrap"><table>
+   <tr><th>Date</th><th>Tafseel</th><th>Account</th><th class="n">In (Debit)</th><th class="n">Out (Credit)</th><th class="n">Balance</th></tr>
+   <tr><td colspan="5"><b>Opening Balance</b></td><td class="n"><b>${rs(R.opening)}</b></td></tr>${rows}
+   <tr class="tot"><td colspan="3">Total / Closing Balance</td><td class="n pos">${rs(tin)}</td><td class="n neg">${rs(tout)}</td><td class="n">${rs(bal)}</td></tr></table></div>`;
+
+  // Balance sheet (as of 'to')
+  const assets=C.cash+C.bank,retained=C.income-C.expense,equity=C.capital-C.drawing+retained,le=C.payable+equity;
+  const ok=assets===le;
+  $('v-bs').innerHTML=`<h3>Balance Sheet <small>(${$('to').value} tak)</small></h3>
+   <div class="sheet">
+    <div class="card"><b>ASSETS</b><table>
+      <tr><td>Cash in Hand</td><td class="n">${rs(C.cash)}</td></tr>
+      <tr><td>Bank</td><td class="n">${rs(C.bank)}</td></tr>
+      <tr class="tot"><td>Total Assets</td><td class="n">${rs(assets)}</td></tr></table></div>
+    <div class="card"><b>LIABILITIES &amp; EQUITY</b><table>
+      <tr><td>Accounts Payable (Udhaar)</td><td class="n">${rs(C.payable)}</td></tr>
+      <tr class="tot"><td>Total Liabilities</td><td class="n">${rs(C.payable)}</td></tr>
+      <tr><td>Owner Capital</td><td class="n">${rs(C.capital)}</td></tr>
+      <tr><td>Less: Owner Drawings</td><td class="n">(${rs(C.drawing)})</td></tr>
+      <tr><td>Retained Earnings (Profit)</td><td class="n ${cls(retained)}">${rs(retained)}</td></tr>
+      <tr class="tot"><td>Total Equity</td><td class="n">${rs(equity)}</td></tr>
+      <tr class="tot"><td>Total Liabilities + Equity</td><td class="n">${rs(le)}</td></tr></table></div>
+   </div>
+   <div class="card">${ok?'✅ Balance Sheet barabar hai (Assets = Liabilities + Equity)':'⚠️ Balance Sheet barabar nahi: farq '+rs(assets-le)}</div>`;
 }
+typeChanged();
 </script></body></html>
