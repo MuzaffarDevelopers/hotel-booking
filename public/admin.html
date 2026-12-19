@@ -36,7 +36,7 @@ let BK=[];
 function wa(id){
   const b=BK.find(x=>x.id===id);if(!b)return;
   const num=String(b.phone).replace(/\D/g,'').replace(/^0/,'92');
-  const txt=`✅ Booking Confirmation\nOrder: ORD-${1000+b.id}\nTable: ${b.table_no}\nNaam: ${b.name}\nBill: Rs ${b.total}\nShukriya!`;
+  const txt=`<h2>CITY HOTEL KHANPUR</h2> السلام علیکم ✅ Booking Confirmation\nOrder: ORD-${1000+b.id}\nTable: ${b.table_no}\nNaam: ${b.name}\nBill: Rs ${b.total}\nShukriya!`;
   window.open('https://wa.me/'+num+'?text='+encodeURIComponent(txt),'_blank');
 }
 function render(d){BK=d.bookings;
