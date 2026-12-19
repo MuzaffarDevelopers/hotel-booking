@@ -32,9 +32,17 @@ async function go(){PW=$('pw').value;const {ok,d}=await call({action:'list'});
   if(!ok)return alert(d.error);$('login').style.display='none';$('app').style.display='block';render(d);}
 async function act(b){const {ok,d}=await call(b);if(!ok)return alert(d.error);render(d);}
 const it=x=>(x||[]).map(i=>`${i.name} x${i.qty}`).join(', ')||'Sirf table';
-function render(d){
+let BK=[];
+function wa(id){
+  const b=BK.find(x=>x.id===id);if(!b)return;
+  const num=String(b.phone).replace(/\D/g,'').replace(/^0/,'92');
+  const txt=`✅ Booking Confirmation\nOrder: ORD-${1000+b.id}\nTable: ${b.table_no}\nNaam: ${b.name}\nBill: Rs ${b.total}\nShukriya!`;
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(txt),'_blank');
+}
+function render(d){BK=d.bookings;
   $('menu').innerHTML=d.menu.map(m=>`<div class="card">${m.name} — Rs ${m.price} <button class="r" onclick="act({action:'delMenu',id:${m.id}})">Hatao</button></div>`).join('')||'<small>Menu khali hai</small>';
-  $('bk').innerHTML=d.bookings.map(b=>`<div class="card red"><b>Table ${b.table_no}</b> — ${b.name} (${b.phone})<br><small>${it(b.items)}</small><br>Bill: Rs ${b.total}<br>
+  $('bk').innerHTML=d.bookings.map(b=>`<div class="card red"><b>ORD-${1000+b.id} · Table ${b.table_no}</b> — ${b.name} (${b.phone})<br><small>${it(b.items)}</small><br>Bill: Rs ${b.total}<br>
+    <button style="background:#25d366;color:#000" onclick="wa(${b.id})">📲 WhatsApp</button>
     <button class="g" onclick="act({action:'paid',id:${b.id}})">Payment Paid → Table Green</button>
     <button class="b" onclick="act({action:'cancel',id:${b.id}})">Cancel</button></div>`).join('')||'<small>Koi active booking nahi</small>';
   $('hs').innerHTML=d.history.map(b=>`<div class="card">Table ${b.table_no} — ${b.name} — Rs ${b.total} <small>(${b.status})</small></div>`).join('');
