@@ -27,7 +27,25 @@ button{padding:11px 16px;border:0;border-radius:8px;font-weight:700;cursor:point
 .item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #223}
 .item span{flex:1}.item input{width:64px;margin:0}
 .msg{text-align:center;margin-top:10px;color:#ffd166}
+
+#intro{position:fixed;inset:0;z-index:50;background:#a9b8c9;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#front{position:relative;width:min(100vw,calc(100dvh*1.7778));aspect-ratio:16/9;transform-origin:50% 70.75%;transition:transform 1.9s cubic-bezier(.65,0,.35,1);will-change:transform}
+#front img{width:100%;height:100%;display:block}
+#door{position:absolute;left:44.5%;top:57%;width:11.2%;height:27.5%;cursor:pointer;border:2px solid #ffd27a;border-radius:4px;box-shadow:0 0 18px #ffd27a,inset 0 0 18px #ffd27a66;animation:pulse 1.6s infinite}
+#door span{position:absolute;top:-38px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#000b;color:#ffe9b5;padding:6px 14px;border-radius:16px;font-size:14px;font-weight:700}
+@keyframes pulse{50%{box-shadow:0 0 32px #ffd27a,inset 0 0 28px #ffd27a99}}
+#shade{position:absolute;inset:0;background:#0d1620;opacity:0;transition:opacity .7s ease 1.2s;pointer-events:none}
+#intro.go #front{transform:scale(7)}
+#intro.go #shade{opacity:1}
+#intro.go #door span{display:none}
+#intro.go #door{animation:none}
+.reveal{transform-origin:50% 100%;animation:reveal 1.7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes reveal{from{transform:perspective(1100px) rotateX(70deg) scale(1.6);opacity:0;filter:brightness(2.2)}to{transform:none;opacity:1;filter:none}}
+#back{position:fixed;left:12px;bottom:12px;z-index:6;background:#0b0f14d9;color:#ffe9b5;border:1px solid #2b3a4c;display:none}
 </style></head><body>
+<div id="intro"><div id="front"><img src="hotel-front.jpg" alt="Hotel front"><div id="door" onclick="enter()"><span>🚪 Door par click karke andar jayein</span></div><div id="shade"></div></div></div>
+<button id="back" onclick="leave()">↩ Bahar</button>
+
 <div class="top"><b>🍽️ Hotel Table Booking</b><span class="stats" style="margin:0"><span class="sg" id="sf">Khali: 0</span><span class="sr" id="sb">Booked: 0</span></span></div>
 <div class="floor"><div class="map"><img src="hotel.jpg" alt="Hotel naqsha"><svg id="plan" viewBox="0 0 1344 756" xmlns="http://www.w3.org/2000/svg"></svg></div></div>
 
@@ -100,4 +118,13 @@ $('bk').onclick=async()=>{
   else{$('msg').textContent='❌ '+d.error;load();}
 };
 draw();load();setInterval(load,10000);
+
+function enter(){
+  const i=$('intro');i.classList.add('go');
+  setTimeout(()=>{i.style.display='none';$('back').style.display='block';
+    const f=document.querySelector('.floor');f.classList.remove('reveal');void f.offsetWidth;f.classList.add('reveal');},1950);
+}
+function leave(){
+  const i=$('intro');$('back').style.display='none';i.style.display='flex';void i.offsetWidth;i.classList.remove('go');
+}
 </script></body></html>
