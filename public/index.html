@@ -122,7 +122,15 @@ $('bk').onclick=async()=>{
   const r=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({table:sel,name:$('nm').value,phone:$('ph').value,items})});
   const d=await r.json();
-  if(d.ok){$('msg').textContent='✅ Table '+sel+' book ho gayi! Bill: Rs '+d.total;await load();setTimeout(()=>$('modal').style.display='none',2200);}
+  if(d.ok){
+    const t=TABLES.find(x=>x.n===sel);
+    const txt=`✅ Booking Confirmation\nOrder: ${d.order}\nTable: ${sel} (${seats(t)} chairs)\nNaam: ${$('nm').value}\nBill: Rs ${d.total}\nShukriya!`;
+    const num=String($('ph').value).replace(/\D/g,'').replace(/^0/,'92');
+    $('msg').innerHTML=`✅ Table ${sel} book ho gayi!<br><b style="font-size:20px">${d.order}</b><br>Bill: Rs ${d.total}`+
+      (d.whatsapp==='sent'?'<br>📲 WhatsApp par confirmation bhej di gayi':
+       `<br><a href="https://wa.me/${num}?text=${encodeURIComponent(txt)}" target="_blank" style="display:inline-block;margin-top:8px;background:#25d366;color:#000;padding:10px 16px;border-radius:8px;font-weight:700;text-decoration:none">📲 WhatsApp par confirmation lein</a>`);
+    await load();
+  }
   else{$('msg').textContent='❌ '+d.error;load();}
 };
 draw();load();setInterval(load,10000);
